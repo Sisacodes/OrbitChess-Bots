@@ -1,0 +1,39 @@
+name: Offline Sunfish challenger
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-sunfish-offline
+  cancel-in-progress: false
+jobs:
+  offline-sunfish-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Check out unmodified Sunfish source separately
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: thomasahle/sunfish
+          ref: e396948acbd80cdcbad3dccfb07e878fba9df8f4
+          path: .sunfish-dependency
+          persist-credentials: false
+      - name: Verify pinned Sunfish and install client dependencies
+        run: |
+          test "$(git -C .sunfish-dependency rev-parse HEAD)" = e396948acbd80cdcbad3dccfb07e878fba9df8f4
+          python3 -c 'import sys; assert sys.version_info >= (3, 10)'
+          npm ci --no-audit --no-fund
+      - name: Unit and real UCI integration tests
+        env:
+          ORBIT_SUNFISH_DIR: ${{ github.workspace }}/.sunfish-dependency
+        run: node --test bot.test.cjs sunfish/sunfish.test.cjs
+      - name: Two finite offline color-swapped games (no Arena keys or live API)
+        env:
+          ORBIT_SUNFISH_DIR: ${{ github.workspace }}/.sunfish-dependency
+        run: node sunfish/match.cjs
