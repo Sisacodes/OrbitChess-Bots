@@ -1,0 +1,9 @@
+{
+  "name":"orbit-arena-stockfish-pair",
+  "version":"0.1.0",
+  "private":true,
+  "type":"commonjs",
+  "engines":{"node":">=24"},
+  "scripts":{"bot":"node bot.cjs","pair":"node pair.cjs","test":"node --test *.test.cjs"},
+  "dependencies":{"chess.js":"1.0.0-beta.6","stockfish":"19.0.2"}
+}

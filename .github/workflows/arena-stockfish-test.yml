@@ -1,0 +1,45 @@
+name: Arena Stockfish test
+on:
+  workflow_dispatch:
+    inputs:
+      live_match:
+        description: 'Play one live bot-only Arena match (requires two scoped secrets)'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: arena-stockfish-test
+  cancel-in-progress: false
+jobs:
+  stockfish-test:
+    # Only the trusted default-branch workflow can use the live bot secrets.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install pinned engine and client
+        run: npm ci --no-audit --no-fund
+      - name: Verify Stockfish and protocol locally
+        run: npm test
+      - name: Play one live Arena test match
+        if: inputs.live_match == true
+        env:
+          ORBIT_ARENA_URL: https://chess-api.devorbit.co.za
+          ORBIT_ARENA_LIVE: '1'
+          ORBIT_ARENA_GAMES: '1'
+          ORBIT_ARENA_POLL_MS: '800'
+          ORBIT_BOT_A_SKILL: '0'
+          ORBIT_BOT_B_SKILL: '15'
+          ORBIT_BOT_A_MOVE_MS: '100'
+          ORBIT_BOT_B_MOVE_MS: '200'
+          ORBIT_BOT_A_KEY: ${{ secrets.ARENA_BOT_A_KEY }}
+          ORBIT_BOT_B_KEY: ${{ secrets.ARENA_BOT_B_KEY }}
+        run: npm run pair
